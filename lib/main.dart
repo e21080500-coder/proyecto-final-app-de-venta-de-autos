@@ -9,6 +9,7 @@ import 'screens/products_overview_screen.dart';
 import 'screens/product_detail_screen.dart';
 import 'screens/nosotros_screen.dart';
 import 'screens/user_products_screen.dart';
+import 'screens/edit_products_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,8 +23,10 @@ class VentaAutosApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider<Products>(
       create: (context) => Products(),
+
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
+
         title: 'CarsLot - Venta de Autos',
 
         theme: ThemeData(
@@ -50,6 +53,9 @@ class VentaAutosApp extends StatelessWidget {
 
           UserProductsScreen.routeName:
               (context) => const UserProductsScreen(),
+
+          EditProductsScreen.routeName:
+              (context) => const EditProductsScreen(),
         },
       ),
     );

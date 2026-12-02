@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../providers/products.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/user_product_item.dart';
+import 'edit_products_screen.dart';
 
 class UserProductsScreen extends StatelessWidget {
   const UserProductsScreen({super.key});
@@ -23,7 +24,22 @@ class UserProductsScreen extends StatelessWidget {
     );
   }
 
-  // Solicita confirmación antes de eliminar un vehículo.
+  // Abre el formulario para agregar un automóvil.
+  void _addProduct(BuildContext context) {
+    Navigator.of(context).pushNamed(
+      EditProductsScreen.routeName,
+    );
+  }
+
+  // Abre el formulario para editar un automóvil.
+  void _editProduct(BuildContext context, String id) {
+    Navigator.of(context).pushNamed(
+      EditProductsScreen.routeName,
+      arguments: id,
+    );
+  }
+
+  // Solicita confirmación antes de eliminar.
   Future<void> _confirmDelete(
     BuildContext context,
     String id,
@@ -72,7 +88,6 @@ class UserProductsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Escucha los cambios realizados en el Provider.
     final products = context.watch<Products>().items;
 
     return Scaffold(
@@ -91,11 +106,7 @@ class UserProductsScreen extends StatelessWidget {
             tooltip: 'Agregar automóvil',
             icon: const Icon(Icons.add),
             onPressed: () {
-              // Conectaremos el formulario en la clase 603.
-              _showMessage(
-                context,
-                'Próximamente: agregar automóvil',
-              );
+              _addProduct(context);
             },
           ),
         ],
@@ -113,7 +124,9 @@ class UserProductsScreen extends StatelessWidget {
                       size: 85,
                       color: Colors.grey.shade400,
                     ),
+
                     const SizedBox(height: 18),
+
                     const Text(
                       'No hay automóviles registrados',
                       textAlign: TextAlign.center,
@@ -123,7 +136,9 @@ class UserProductsScreen extends StatelessWidget {
                         color: primaryColor,
                       ),
                     ),
+
                     const SizedBox(height: 10),
+
                     const Text(
                       'Los automóviles que registres '
                       'aparecerán en esta sección.',
@@ -137,18 +152,20 @@ class UserProductsScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(
                 vertical: 12,
               ),
+
               itemCount: products.length,
+
               itemBuilder: (context, index) {
                 final product = products[index];
 
                 return UserProductItem(
                   product: product,
 
-                  // Conectaremos la edición en la clase 603.
+                  // Enviamos el ID del automóvil.
                   onEdit: () {
-                    _showMessage(
+                    _editProduct(
                       context,
-                      'Próximamente: editar ${product.title}',
+                      product.id,
                     );
                   },
 
