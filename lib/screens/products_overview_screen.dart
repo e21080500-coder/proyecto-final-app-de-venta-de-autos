@@ -1,11 +1,11 @@
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../models/product.dart';
+import '../providers/products.dart';
 import '../widgets/product_item.dart';
 import '../widgets/app_drawer.dart';
 
-// Opciones disponibles en el menú del catálogo.
 enum FilterOptions {
   favorites,
   all,
@@ -23,96 +23,33 @@ class ProductsOverviewScreen extends StatefulWidget {
 
 class _ProductsOverviewScreenState
     extends State<ProductsOverviewScreen> {
-
-  // Controla si se muestran todos los autos
-  // o solamente los que están en favoritos.
   bool _showOnlyFavorites = false;
 
-  // Imágenes de ejemplo.
-  static const String redCarImage =
-      'https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=1200';
-
-  static const String blackCarImage =
-      'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=1200';
-
-  // Lista de automóviles del curso.
-  final List<Product> loadedProducts = [
-    Product(
-      id: 'a1',
-      title: 'Sentra 2005',
-      description: 'Automóvil en buenas condiciones.',
-      km: 160000,
-      price: '\$98,000',
-      imageUrl01: redCarImage,
-      imageUrl02: redCarImage,
-      imageUrl03: redCarImage,
-      phone: '',
-      whatsapp: '',
-    ),
-    Product(
-      id: 'a2',
-      title: 'Altima 2011',
-      description: 'Automóvil usado en buenas condiciones.',
-      km: 270000,
-      price: '\$120,000',
-      imageUrl01: blackCarImage,
-      imageUrl02: blackCarImage,
-      imageUrl03: blackCarImage,
-      phone: '',
-      whatsapp: '',
-    ),
-  ];
-
-  // Marca o desmarca un automóvil como favorito.
-  void toggleFavorite(Product product) {
-    setState(() {
-      product.isFavorite = !product.isFavorite;
-    });
-  }
-
-  // Cambia el filtro del catálogo.
   void changeFilter(FilterOptions selectedValue) {
     setState(() {
-      if (selectedValue == FilterOptions.favorites) {
-        _showOnlyFavorites = true;
-      } else {
-        _showOnlyFavorites = false;
-      }
+      _showOnlyFavorites =
+          selectedValue == FilterOptions.favorites;
     });
-  }
-
-  // Devuelve los autos que deben mostrarse.
-  List<Product> get displayedProducts {
-    if (_showOnlyFavorites) {
-      return loadedProducts
-          .where((product) => product.isFavorite)
-          .toList();
-    }
-
-    return loadedProducts;
   }
 
   @override
   Widget build(BuildContext context) {
-    final products = displayedProducts;
+    // Escucha los cambios del administrador.
+    final productsData = context.watch<Products>();
+
+    final products = _showOnlyFavorites
+        ? productsData.favoriteItems
+        : productsData.items;
 
     return Scaffold(
+      drawer: const AppDrawer(),
 
-      // ==========================================
-      // MENÚ LATERAL - SECCIÓN 5 DEL CURSO
-      // ==========================================
-      drawer: AppDrawer(),
-
-      // ==========================================
-      // BARRA SUPERIOR DEL CATÁLOGO
-      // ==========================================
       appBar: AppBar(
         title: const Text('Catálogo de autos'),
         centerTitle: true,
         backgroundColor: Colors.red,
         foregroundColor: Colors.white,
 
-        // Botón para abrir el menú lateral.
         leading: Builder(
           builder: (context) => IconButton(
             icon: const Icon(Icons.menu_rounded),
@@ -123,9 +60,6 @@ class _ProductsOverviewScreenState
           ),
         ),
 
-        // ==========================================
-        // MENÚ DE FILTROS
-        // ==========================================
         actions: [
           PopupMenuButton<FilterOptions>(
             tooltip: 'Filtrar automóviles',
@@ -174,11 +108,6 @@ class _ProductsOverviewScreenState
         ],
       ),
 
-      // ==========================================
-      // CONTENIDO DEL CATÁLOGO
-      // ==========================================
-
-      // Si no hay favoritos, mostramos un mensaje.
       body: products.isEmpty
           ? Center(
               child: Padding(
@@ -186,18 +115,22 @@ class _ProductsOverviewScreenState
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
-                      Icons.favorite_border,
+                    Icon(
+                      _showOnlyFavorites
+                          ? Icons.favorite_border
+                          : Icons.directions_car_outlined,
                       size: 85,
                       color: Colors.grey,
                     ),
 
                     const SizedBox(height: 18),
 
-                    const Text(
-                      'No tienes autos favoritos',
+                    Text(
+                      _showOnlyFavorites
+                          ? 'No tienes autos favoritos'
+                          : 'No hay automóviles publicados',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
                       ),
@@ -205,38 +138,37 @@ class _ProductsOverviewScreenState
 
                     const SizedBox(height: 10),
 
-                    const Text(
-                      'Marca un automóvil con el corazón '
-                      'para que aparezca en esta sección.',
+                    Text(
+                      _showOnlyFavorites
+                          ? 'Marca un automóvil con el corazón '
+                            'para que aparezca en esta sección.'
+                          : 'Los automóviles publicados '
+                            'aparecerán aquí.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 15),
+                      style: const TextStyle(fontSize: 15),
                     ),
 
-                    const SizedBox(height: 20),
+                    if (_showOnlyFavorites) ...[
+                      const SizedBox(height: 20),
 
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        setState(() {
-                          _showOnlyFavorites = false;
-                        });
-                      },
-                      icon: const Icon(
-                        Icons.directions_car,
+                      ElevatedButton.icon(
+                        onPressed: () {
+                          setState(() {
+                            _showOnlyFavorites = false;
+                          });
+                        },
+                        icon: const Icon(Icons.directions_car),
+                        label: const Text('Mostrar todos'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.red,
+                          foregroundColor: Colors.white,
+                        ),
                       ),
-                      label: const Text('Mostrar todos'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.red,
-                        foregroundColor: Colors.white,
-                      ),
-                    ),
+                    ],
                   ],
                 ),
               ),
             )
-
-          // ==========================================
-          // GRID DE AUTOMÓVILES
-          // ==========================================
           : LayoutBuilder(
               builder: (context, constraints) {
                 final int columns =
@@ -244,7 +176,6 @@ class _ProductsOverviewScreenState
 
                 return GridView.builder(
                   padding: const EdgeInsets.all(12),
-
                   itemCount: products.length,
 
                   gridDelegate:
@@ -261,8 +192,11 @@ class _ProductsOverviewScreenState
 
                     return ProductItem(
                       product: product,
+
                       onFavoriteToggle: () {
-                        toggleFavorite(product);
+                        context
+                            .read<Products>()
+                            .toggleFavorite(product.id);
                       },
                     );
                   },

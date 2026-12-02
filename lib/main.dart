@@ -1,11 +1,14 @@
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import 'providers/products.dart';
 import 'screens/welcome_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/products_overview_screen.dart';
 import 'screens/product_detail_screen.dart';
 import 'screens/nosotros_screen.dart';
+import 'screens/user_products_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,32 +20,38 @@ class VentaAutosApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
+    return ChangeNotifierProvider<Products>(
+      create: (context) => Products(),
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'CarsLot - Venta de Autos',
 
-      title: 'CarsLot - Venta de Autos',
-
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.red,
+        theme: ThemeData(
+          useMaterial3: true,
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: Colors.red,
+          ),
         ),
+
+        home: const WelcomeScreen(),
+
+        routes: {
+          HomeScreen.routeName:
+              (context) => const HomeScreen(),
+
+          ProductsOverviewScreen.routeName:
+              (context) => const ProductsOverviewScreen(),
+
+          ProductDetailScreen.routeName:
+              (context) => const ProductDetailScreen(),
+
+          NosotrosScreen.routeName:
+              (context) => const NosotrosScreen(),
+
+          UserProductsScreen.routeName:
+              (context) => const UserProductsScreen(),
+        },
       ),
-
-      home: const WelcomeScreen(),
-
-      routes: {
-        HomeScreen.routeName:
-            (context) => const HomeScreen(),
-
-        ProductsOverviewScreen.routeName:
-            (context) => const ProductsOverviewScreen(),
-
-        ProductDetailScreen.routeName:
-            (context) => const ProductDetailScreen(),
-
-            NosotrosScreen.routeName: (context) => const NosotrosScreen(),
-      },
     );
   }
 }

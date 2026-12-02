@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../screens/nosotros_screen.dart';
 import '../screens/products_overview_screen.dart';
+import '../screens/user_products_screen.dart';
 
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
@@ -12,13 +13,12 @@ class AppDrawer extends StatelessWidget {
 
   void _navigate(BuildContext context, String route) {
     final navigator = Navigator.of(context);
-    final currentRoute =
-        ModalRoute.of(context)?.settings.name;
+    final currentRoute = ModalRoute.of(context)?.settings.name;
 
-    // Cierra el menú lateral.
+    // Cerrar el menú lateral.
     navigator.pop();
 
-    // Evita abrir la misma página dos veces.
+    // Evitar abrir nuevamente la misma pantalla.
     if (currentRoute != route) {
       navigator.pushNamed(route);
     }
@@ -34,12 +34,9 @@ class AppDrawer extends StatelessWidget {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(24),
-              decoration: const BoxDecoration(
-                color: navy,
-              ),
+              decoration: const BoxDecoration(color: navy),
               child: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Image.asset(
                     'images/logo.png',
@@ -79,13 +76,9 @@ class AppDrawer extends StatelessWidget {
               ),
               title: const Text(
                 'Explorar autos',
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(fontWeight: FontWeight.w600),
               ),
-              trailing: const Icon(
-                Icons.chevron_right_rounded,
-              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _navigate(
                 context,
                 ProductsOverviewScreen.routeName,
@@ -104,16 +97,35 @@ class AppDrawer extends StatelessWidget {
               ),
               title: const Text(
                 'Nosotros',
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(fontWeight: FontWeight.w600),
               ),
-              trailing: const Icon(
-                Icons.chevron_right_rounded,
-              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _navigate(
                 context,
                 NosotrosScreen.routeName,
+              ),
+            ),
+
+            const Divider(indent: 22, endIndent: 22),
+
+            // Nueva opción: Sección 6.
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 22,
+              ),
+              leading: const Icon(
+                Icons.edit_note_rounded,
+                color: red,
+              ),
+              title: const Text(
+                'Products Manager',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: const Text('Administrar automóviles'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _navigate(
+                context,
+                UserProductsScreen.routeName,
               ),
             ),
 
