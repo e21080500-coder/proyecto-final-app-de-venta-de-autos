@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -55,22 +54,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-      ),
+      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
     );
   }
 
-  Future<void> _openExternalLink(
-    Uri uri,
-    String errorMessage,
-  ) async {
+  Future<void> _openExternalLink(Uri uri, String errorMessage) async {
     try {
-      final opened = await launchUrl(
-        uri,
-        mode: LaunchMode.externalApplication,
-      );
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
 
       if (!opened) {
         _showMessage(errorMessage);
@@ -81,32 +71,20 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   Future<void> _callSeller(Product product) async {
-    final phone = product.phone.replaceAll(
-      RegExp(r'[^\d+]'),
-      '',
-    );
+    final phone = product.phone.replaceAll(RegExp(r'[^\d+]'), '');
 
     if (phone.isEmpty) {
       _showMessage('Este vehículo no tiene teléfono registrado.');
       return;
     }
 
-    final uri = Uri(
-      scheme: 'tel',
-      path: phone,
-    );
+    final uri = Uri(scheme: 'tel', path: phone);
 
-    await _openExternalLink(
-      uri,
-      'No se pudo abrir la aplicación de llamadas.',
-    );
+    await _openExternalLink(uri, 'No se pudo abrir la aplicación de llamadas.');
   }
 
   Future<void> _openWhatsApp(Product product) async {
-    final number = product.whatsapp.replaceAll(
-      RegExp(r'[^0-9]'),
-      '',
-    );
+    final number = product.whatsapp.replaceAll(RegExp(r'[^0-9]'), '');
 
     if (number.isEmpty) {
       _showMessage('Este vehículo no tiene WhatsApp registrado.');
@@ -117,16 +95,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         'Hola, vi el automóvil ${product.title} '
         'en CarsLot Chihuahua y quisiera más información.';
 
-    final uri = Uri.https(
-      'wa.me',
-      '/$number',
-      {'text': message},
-    );
+    final uri = Uri.https('wa.me', '/$number', {'text': message});
 
-    await _openExternalLink(
-      uri,
-      'No se pudo abrir WhatsApp.',
-    );
+    await _openExternalLink(uri, 'No se pudo abrir WhatsApp.');
   }
 
   Widget _buildImage(String imageUrl) {
@@ -143,9 +114,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         return Container(
           color: const Color(0xFFE5E7EB),
           child: const Center(
-            child: CircularProgressIndicator(
-              color: accentColor,
-            ),
+            child: CircularProgressIndicator(color: accentColor),
           ),
         );
       },
@@ -242,25 +211,22 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 right: 0,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(
-                    images.length,
-                    (index) {
-                      final selected = index == _currentPage;
+                  children: List.generate(images.length, (index) {
+                    final selected = index == _currentPage;
 
-                      return AnimatedContainer(
-                        duration: const Duration(milliseconds: 250),
-                        margin: const EdgeInsets.symmetric(horizontal: 3),
-                        height: 7,
-                        width: selected ? 24 : 7,
-                        decoration: BoxDecoration(
-                          color: selected
-                              ? Colors.white
-                              : Colors.white.withValues(alpha: 0.55),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                      );
-                    },
-                  ),
+                    return AnimatedContainer(
+                      duration: const Duration(milliseconds: 250),
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      height: 7,
+                      width: selected ? 24 : 7,
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? Colors.white
+                            : Colors.white.withValues(alpha: 0.55),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    );
+                  }),
                 ),
               ),
           ],
@@ -271,10 +237,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   Widget _buildInfoChip(IconData icon, String text) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 11,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(12),
@@ -282,11 +245,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            size: 19,
-            color: primaryColor,
-          ),
+          Icon(icon, size: 19, color: primaryColor),
           const SizedBox(width: 8),
           Text(
             text,
@@ -319,9 +278,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: const Color(0xFFE9ECF2),
-        ),
+        border: Border.all(color: const Color(0xFFE9ECF2)),
       ),
       child: child,
     );
@@ -334,9 +291,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
         decoration: const BoxDecoration(
           color: Colors.white,
-          border: Border(
-            top: BorderSide(color: Color(0xFFE5E7EB)),
-          ),
+          border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
         ),
         child: Center(
           heightFactor: 1,
@@ -352,9 +307,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     style: OutlinedButton.styleFrom(
                       foregroundColor: primaryColor,
                       padding: const EdgeInsets.symmetric(vertical: 17),
-                      side: const BorderSide(
-                        color: Color(0xFFD1D5DB),
-                      ),
+                      side: const BorderSide(color: Color(0xFFD1D5DB)),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
@@ -389,17 +342,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   Widget build(BuildContext context) {
     final arguments = ModalRoute.of(context)?.settings.arguments;
 
-    final Product? product =
-        arguments is Product ? arguments : null;
+    final Product? product = arguments is Product ? arguments : null;
 
     if (product == null) {
       return Scaffold(
-        appBar: AppBar(
-          title: const Text('Detalles del vehículo'),
-        ),
-        body: const Center(
-          child: Text('No se encontró el automóvil.'),
-        ),
+        appBar: AppBar(title: const Text('Detalles del vehículo')),
+        body: const Center(child: Text('No se encontró el automóvil.')),
       );
     }
 
@@ -420,10 +368,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         centerTitle: true,
         title: const Text(
           'Detalles del vehículo',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
-          ),
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
         ),
       ),
 
@@ -476,9 +421,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
                       const SizedBox(height: 18),
 
-                      const Divider(
-                        color: Color(0xFFE5E7EB),
-                      ),
+                      const Divider(color: Color(0xFFE5E7EB)),
 
                       const SizedBox(height: 12),
 

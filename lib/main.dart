@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -11,8 +10,15 @@ import 'screens/nosotros_screen.dart';
 import 'screens/user_products_screen.dart';
 import 'screens/edit_products_screen.dart';
 
-void main() {
+import 'package:firebase_core/firebase_core.dart';
+
+import 'firebase_options.dart';
+
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
   runApp(const VentaAutosApp());
 }
 
@@ -22,7 +28,7 @@ class VentaAutosApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider<Products>(
-      create: (context) => Products(),
+      create: (context) => Products()..loadProducts(),
 
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -31,31 +37,25 @@ class VentaAutosApp extends StatelessWidget {
 
         theme: ThemeData(
           useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: Colors.red,
-          ),
+          colorScheme: ColorScheme.fromSeed(seedColor: Colors.red),
         ),
 
         home: const WelcomeScreen(),
 
         routes: {
-          HomeScreen.routeName:
-              (context) => const HomeScreen(),
+          HomeScreen.routeName: (context) => const HomeScreen(),
 
-          ProductsOverviewScreen.routeName:
-              (context) => const ProductsOverviewScreen(),
+          ProductsOverviewScreen.routeName: (context) =>
+              const ProductsOverviewScreen(),
 
-          ProductDetailScreen.routeName:
-              (context) => const ProductDetailScreen(),
+          ProductDetailScreen.routeName: (context) =>
+              const ProductDetailScreen(),
 
-          NosotrosScreen.routeName:
-              (context) => const NosotrosScreen(),
+          NosotrosScreen.routeName: (context) => const NosotrosScreen(),
 
-          UserProductsScreen.routeName:
-              (context) => const UserProductsScreen(),
+          UserProductsScreen.routeName: (context) => const UserProductsScreen(),
 
-          EditProductsScreen.routeName:
-              (context) => const EditProductsScreen(),
+          EditProductsScreen.routeName: (context) => const EditProductsScreen(),
         },
       ),
     );

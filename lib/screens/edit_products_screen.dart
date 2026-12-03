@@ -1,9 +1,13 @@
+import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../models/product.dart';
 import '../providers/products.dart';
+import '../services/photo_upload_service.dart';
 
 class EditProductsScreen extends StatefulWidget {
   const EditProductsScreen({super.key});
@@ -11,15 +15,16 @@ class EditProductsScreen extends StatefulWidget {
   static const String routeName = '/edit-products';
 
   @override
-  State<EditProductsScreen> createState() =>
-      _EditProductsScreenState();
+  State<EditProductsScreen> createState() => _EditProductsScreenState();
 }
 
 class _EditProductsScreenState extends State<EditProductsScreen> {
   static const Color primaryColor = Color(0xFFEF4444);
   static const Color darkColor = Color(0xFF14213D);
+  static const int maxImageSize = 8 * 1024 * 1024; // 8 MB por foto.
 
   final _formKey = GlobalKey<FormState>();
+  final _picker = ImagePicker();
 
   final _titleController = TextEditingController();
   final _priceController = TextEditingController();
@@ -28,33 +33,32 @@ class _EditProductsScreenState extends State<EditProductsScreen> {
   final _phoneController = TextEditingController();
   final _whatsappController = TextEditingController();
 
-  final _imageUrl01Controller = TextEditingController();
-  final _imageUrl02Controller = TextEditingController();
-  final _imageUrl03Controller = TextEditingController();
+  // URLs de imágenes ya guardadas. El usuario no tiene que escribirlas.
+  final List<String> _existingUrls = ['', '', ''];
+
+  // Fotos elegidas en este formulario (pendientes de subir a la nube).
+  final List<XFile?> _pendingPhotos = List<XFile?>.filled(3, null);
+  final List<Uint8List?> _previewBytes = List<Uint8List?>.filled(3, null);
 
   bool _initialized = false;
-  String? _editingId;
+  bool _pickingPhoto = false;
+  bool _saving = false;
   bool _productNotFound = false;
+  String? _editingId;
 
   bool get _isEditing => _editingId != null;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-
     if (_initialized) return;
     _initialized = true;
 
     final arguments = ModalRoute.of(context)?.settings.arguments;
-
-    if (arguments is! String) {
-      return;
-    }
+    if (arguments is! String) return;
 
     _editingId = arguments;
-
     final product = context.read<Products>().findById(arguments);
-
     if (product == null) {
       _productNotFound = true;
       return;
@@ -66,10 +70,9 @@ class _EditProductsScreenState extends State<EditProductsScreen> {
     _kmController.text = product.km.toString();
     _phoneController.text = product.phone;
     _whatsappController.text = product.whatsapp;
-
-    _imageUrl01Controller.text = product.imageUrl01;
-    _imageUrl02Controller.text = product.imageUrl02;
-    _imageUrl03Controller.text = product.imageUrl03;
+    _existingUrls[0] = product.imageUrl01;
+    _existingUrls[1] = product.imageUrl02;
+    _existingUrls[2] = product.imageUrl03;
   }
 
   @override
@@ -80,174 +83,220 @@ class _EditProductsScreenState extends State<EditProductsScreen> {
     _kmController.dispose();
     _phoneController.dispose();
     _whatsappController.dispose();
-
-    _imageUrl01Controller.dispose();
-    _imageUrl02Controller.dispose();
-    _imageUrl03Controller.dispose();
-
     super.dispose();
   }
 
-  // Convierte precios como 98000, 98,000 y $98,000
-  // en un número para poder validarlos.
-  double? _parsePrice(String input) {
-    final cleaned = input.trim().replaceAll(
-      RegExp(r'[$,\s]'),
-      '',
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
     );
-
-    if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(cleaned)) {
-      return null;
-    }
-
-    final value = double.tryParse(cleaned);
-
-    if (value == null || !value.isFinite || value <= 0) {
-      return null;
-    }
-
-    return value;
   }
 
-  // Da formato al precio, por ejemplo $98,000.
+  Future<void> _selectPhoto(int index) async {
+    ImageSource? source;
+
+    if (kIsWeb) {
+      source = ImageSource.gallery;
+    } else {
+      source = await showModalBottomSheet<ImageSource>(
+        context: context,
+        builder: (sheetContext) => SafeArea(
+          child: Wrap(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: const Text('Elegir de la galería'),
+                onTap: () => Navigator.pop(sheetContext, ImageSource.gallery),
+              ),
+              ListTile(
+                leading: const Icon(Icons.camera_alt_outlined),
+                title: const Text('Tomar una fotografía'),
+                onTap: () => Navigator.pop(sheetContext, ImageSource.camera),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (source == null || !mounted) return;
+
+    setState(() => _pickingPhoto = true);
+    try {
+      final file = await _picker.pickImage(
+        source: source,
+        maxWidth: 1600,
+        imageQuality: 80,
+      );
+      if (file == null) return; // El usuario canceló.
+
+      final fileSize = await file.length();
+      if (fileSize > maxImageSize) {
+        if (mounted) _showMessage('La imagen supera el límite de 8 MB.');
+        return;
+      }
+
+      final bytes = await file.readAsBytes();
+      if (!mounted) return;
+
+      setState(() {
+        _pendingPhotos[index] = file;
+        _previewBytes[index] = bytes;
+      });
+    } catch (error) {
+      if (mounted) _showMessage('No se pudo abrir la fotografía: $error');
+    } finally {
+      if (mounted) setState(() => _pickingPhoto = false);
+    }
+  }
+
+  void _removePhoto(int index) {
+    setState(() {
+      if (_pendingPhotos[index] != null) {
+        // Si había una foto guardada, vuelve a mostrarse.
+        _pendingPhotos[index] = null;
+        _previewBytes[index] = null;
+      } else {
+        // Quitar la imagen guardada de este automóvil.
+        _existingUrls[index] = '';
+      }
+    });
+  }
+
+  double? _parsePrice(String input) {
+    final cleaned = input.trim().replaceAll(RegExp(r'[$,\s]'), '');
+    if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(cleaned)) return null;
+    final value = double.tryParse(cleaned);
+    return value != null && value.isFinite && value > 0 ? value : null;
+  }
+
   String _formatPrice(double amount) {
     final parts = amount.toStringAsFixed(2).split('.');
-
     final whole = parts[0].replaceAllMapped(
       RegExp(r'\B(?=(\d{3})+(?!\d))'),
-      (match) => ',',
+      (_) => ',',
     );
-
-    if (parts[1] == '00') {
-      return '\$$whole';
-    }
-
-    return '\$$whole.${parts[1]}';
+    return parts[1] == '00' ? '\$$whole' : '\$$whole.${parts[1]}';
   }
 
-  String? _validateRequired(String? value) {
-    if (value == null || value.trim().isEmpty) {
-      return 'Este campo es obligatorio';
-    }
+  String? _required(String? text) =>
+      text == null || text.trim().isEmpty ? 'Campo obligatorio' : null;
 
-    return null;
+  String? _validPrice(String? text) =>
+      _parsePrice(text ?? '') == null ? 'Introduce un precio válido' : null;
+
+  String? _validKm(String? text) {
+    final number = int.tryParse((text ?? '').trim());
+    return number == null || number < 0
+        ? 'Introduce un kilometraje válido'
+        : null;
   }
 
-  String? _validatePrice(String? value) {
-    if (_parsePrice(value ?? '') == null) {
-      return 'Introduce un precio mayor que cero';
-    }
-
-    return null;
+  String? _validPhone(String? text) {
+    final value = (text ?? '').trim();
+    if (value.isEmpty) return null;
+    final digits = value.replaceAll(RegExp(r'\D'), '');
+    return digits.length < 10 || digits.length > 15
+        ? 'Introduce entre 10 y 15 dígitos'
+        : null;
   }
 
-  String? _validateKm(String? value) {
-    final km = int.tryParse((value ?? '').trim());
-
-    if (km == null || km < 0) {
-      return 'Introduce un kilometraje válido';
-    }
-
-    return null;
-  }
-
-  String? _validatePhone(String? value) {
-    final input = (value ?? '').trim();
-
-    if (input.isEmpty) return null;
-
-    final digits = input.replaceAll(RegExp(r'\D'), '');
-
-    if (digits.length < 10 || digits.length > 15) {
-      return 'Introduce entre 10 y 15 dígitos';
-    }
-
-    return null;
-  }
-
-  bool _isValidImageUrl(String value) {
-    final uri = Uri.tryParse(value.trim());
-
-    if (uri == null) return false;
-
-    return (uri.scheme == 'http' || uri.scheme == 'https') &&
+  bool _validNetworkUrl(String url) {
+    final uri = Uri.tryParse(url);
+    return uri != null &&
+        (uri.scheme == 'http' || uri.scheme == 'https') &&
         uri.host.isNotEmpty;
   }
 
-  // Guardar un automóvil nuevo o actualizar uno existente.
-  void _saveForm() {
+  Future<void> _saveForm() async {
+    if (_saving || _pickingPhoto) return;
     FocusScope.of(context).unfocus();
 
     if (!_formKey.currentState!.validate()) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Revisa los campos marcados antes de guardar.',
-          ),
-        ),
+      _showMessage('Corrige los campos marcados.');
+      return;
+    }
+
+    // Debe existir una foto principal: subida anteriormente o seleccionada.
+    if (_pendingPhotos[0] == null && _existingUrls[0].isEmpty) {
+      _showMessage('Selecciona por lo menos la primera fotografía.');
+      return;
+    }
+
+    if (_pendingPhotos.any((photo) => photo != null) &&
+        !PhotoUploadService.isConfigured) {
+      _showMessage(
+        'Antes de publicar, configura Cloudinary en '
+        'lib/services/photo_upload_service.dart.',
       );
       return;
     }
 
+    final products = context.read<Products>();
     final price = _parsePrice(_priceController.text)!;
     final km = int.parse(_kmController.text.trim());
+    final id = _editingId ?? 'car_${DateTime.now().microsecondsSinceEpoch}';
 
-    final id = _editingId ??
-        'car_${DateTime.now().microsecondsSinceEpoch}';
-
-    final product = Product(
-      id: id,
-      title: _titleController.text.trim(),
-      price: _formatPrice(price),
-      description: _descriptionController.text.trim(),
-      km: km,
-      phone: _phoneController.text.trim(),
-      whatsapp: _whatsappController.text.trim(),
-      imageUrl01: _imageUrl01Controller.text.trim(),
-      imageUrl02: _imageUrl02Controller.text.trim(),
-      imageUrl03: _imageUrl03Controller.text.trim(),
-    );
+    setState(() => _saving = true);
 
     try {
-      final products = context.read<Products>();
-
-      if (_isEditing) {
-        products.updateProduct(id, product);
-      } else {
-        products.addProduct(product);
+      // Primero subir las fotos seleccionadas. Las URLs antiguas se conservan
+      // cuando el usuario no cambia una fotografía del automóvil.
+      final imageUrls = List<String>.from(_existingUrls);
+      for (var index = 0; index < 3; index++) {
+        final photo = _pendingPhotos[index];
+        if (photo == null) continue;
+        imageUrls[index] = await PhotoUploadService.uploadPhoto(photo);
       }
 
-      final message = _isEditing
-          ? 'Automóvil actualizado correctamente'
-          : 'Automóvil registrado correctamente';
+      final product = Product(
+        id: id,
+        title: _titleController.text.trim(),
+        price: _formatPrice(price),
+        description: _descriptionController.text.trim(),
+        km: km,
+        phone: _phoneController.text.trim(),
+        whatsapp: _whatsappController.text.trim(),
+        imageUrl01: imageUrls[0],
+        imageUrl02: imageUrls[1],
+        imageUrl03: imageUrls[2],
+      );
 
+      // Solo registrar el auto cuando hayan terminado TODAS las subidas.
+      if (_isEditing) {
+        await products.updateProduct(id, product);
+      } else {
+        await products.addProduct(product);
+      }
+
+      if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
-
-      // Regresar a Products Manager.
       Navigator.of(context).pop();
-
       messenger.showSnackBar(
         SnackBar(
-          content: Text(message),
-          backgroundColor: Colors.green.shade700,
+          content: Text(
+            _isEditing
+                ? 'Automóvil actualizado en Firebase'
+                : 'Automóvil registrado en Firebase',
+          ),
         ),
       );
     } catch (error) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('No se pudo guardar el automóvil: $error'),
-        ),
-      );
+      if (mounted) {
+        _showMessage('No se pudo publicar el automóvil: $error');
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
-  Widget _buildTextField({
+  Widget _textField({
     required String label,
     required TextEditingController controller,
     TextInputType keyboardType = TextInputType.text,
     TextInputAction textInputAction = TextInputAction.next,
     int maxLines = 1,
-    String? hintText,
+    String? hint,
     String? Function(String?)? validator,
   }) {
     return Padding(
@@ -257,118 +306,111 @@ class _EditProductsScreenState extends State<EditProductsScreen> {
         keyboardType: keyboardType,
         textInputAction: textInputAction,
         maxLines: maxLines,
-        style: const TextStyle(color: darkColor),
         validator: validator,
         decoration: InputDecoration(
           labelText: label,
-          hintText: hintText,
-          alignLabelWithHint: maxLines > 1,
+          hintText: hint,
           filled: true,
           fillColor: Colors.white,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(
-              color: primaryColor,
-              width: 2,
-            ),
+            borderSide: const BorderSide(color: primaryColor, width: 2),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildImageField({
-    required String label,
-    required TextEditingController controller,
-    bool required = false,
-  }) {
+  Widget _photoField(int index) {
+    final bytes = _previewBytes[index];
+    final savedUrl = _existingUrls[index];
+    final hasPhoto = bytes != null || savedUrl.isNotEmpty;
+
+    Widget preview;
+    if (bytes != null) {
+      preview = Image.memory(bytes, fit: BoxFit.cover);
+    } else if (_validNetworkUrl(savedUrl)) {
+      preview = Image.network(
+        savedUrl,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => const Icon(
+          Icons.broken_image_outlined,
+          color: Colors.grey,
+          size: 35,
+        ),
+      );
+    } else {
+      preview = const Icon(
+        Icons.add_photo_alternate_outlined,
+        color: Colors.grey,
+        size: 35,
+      );
+    }
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Vista previa independiente del campo de texto.
-          ValueListenableBuilder<TextEditingValue>(
-            valueListenable: controller,
-            builder: (context, value, child) {
-              final url = value.text.trim();
-
-              return Container(
-                width: 85,
-                height: 85,
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Colors.grey.shade300,
-                  ),
-                ),
-                child: _isValidImageUrl(url)
-                    ? Image.network(
-                        url,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) {
-                          return const Icon(
-                            Icons.broken_image_outlined,
-                            color: Colors.grey,
-                            size: 35,
-                          );
-                        },
-                      )
-                    : const Icon(
-                        Icons.add_photo_alternate_outlined,
-                        color: Colors.grey,
-                        size: 35,
-                      ),
-              );
-            },
-          ),
-
-          const SizedBox(width: 12),
-
-          Expanded(
-            child: TextFormField(
-              controller: controller,
-              keyboardType: TextInputType.url,
-              textInputAction: TextInputAction.next,
-              decoration: InputDecoration(
-                labelText: label,
-                hintText: 'https://ejemplo.com/auto.jpg',
-                filled: true,
-                fillColor: Colors.white,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(
-                    color: primaryColor,
-                    width: 2,
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              SizedBox(
+                width: 96,
+                height: 96,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: ColoredBox(
+                    color: const Color(0xFFF1F5F9),
+                    child: Center(child: preview),
                   ),
                 ),
               ),
-              validator: (value) {
-                final url = (value ?? '').trim();
-
-                if (url.isEmpty) {
-                  return required
-                      ? 'Esta imagen es obligatoria'
-                      : null;
-                }
-
-                if (!_isValidImageUrl(url)) {
-                  return 'Introduce una URL válida';
-                }
-
-                return null;
-              },
-            ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Foto ${index + 1}${index == 0 ? ' (obligatoria)' : ''}',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    if (_pendingPhotos[index] != null)
+                      const Text(
+                        'Seleccionada · se subirá al guardar',
+                        style: TextStyle(
+                          color: Colors.deepOrange,
+                          fontSize: 12,
+                        ),
+                      ),
+                    const SizedBox(height: 5),
+                    Wrap(
+                      spacing: 6,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: _pickingPhoto
+                              ? null
+                              : () => _selectPhoto(index),
+                          icon: const Icon(Icons.add_photo_alternate_outlined),
+                          label: Text(hasPhoto ? 'Cambiar' : 'Elegir foto'),
+                        ),
+                        if (hasPhoto)
+                          TextButton.icon(
+                            onPressed: _pickingPhoto
+                                ? null
+                                : () => _removePhoto(index),
+                            icon: const Icon(Icons.close),
+                            label: const Text('Quitar'),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -378,9 +420,7 @@ class _EditProductsScreenState extends State<EditProductsScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FB),
       appBar: AppBar(
-        title: Text(
-          _isEditing ? 'Editar automóvil' : 'Agregar automóvil',
-        ),
+        title: Text(_isEditing ? 'Editar automóvil' : 'Agregar automóvil'),
         centerTitle: true,
         backgroundColor: primaryColor,
         foregroundColor: Colors.white,
@@ -388,16 +428,14 @@ class _EditProductsScreenState extends State<EditProductsScreen> {
           IconButton(
             tooltip: 'Guardar automóvil',
             icon: const Icon(Icons.save_outlined),
-            onPressed: _productNotFound ? null : _saveForm,
+            onPressed: _productNotFound || _pickingPhoto || _saving
+                ? null
+                : _saveForm,
           ),
         ],
       ),
       body: _productNotFound
-          ? const Center(
-              child: Text(
-                'No se encontró el automóvil seleccionado.',
-              ),
-            )
+          ? const Center(child: Text('No se encontró el automóvil.'))
           : SingleChildScrollView(
               padding: const EdgeInsets.all(16),
               child: Center(
@@ -409,138 +447,96 @@ class _EditProductsScreenState extends State<EditProductsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const SizedBox(height: 8),
-
                         Text(
                           _isEditing
-                              ? 'Modificar información del automóvil'
-                              : 'Publicar un nuevo automóvil',
+                              ? 'Modificar información'
+                              : 'Publicar automóvil',
                           style: const TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.bold,
                             color: darkColor,
                           ),
                         ),
-
-                        const SizedBox(height: 8),
-
-                        const Text(
-                          'Completa la información del vehículo.',
-                          style: TextStyle(color: Colors.black54),
-                        ),
-
-                        const SizedBox(height: 24),
-
-                        _buildTextField(
+                        const SizedBox(height: 20),
+                        _textField(
                           label: 'Título',
                           controller: _titleController,
-                          hintText: 'Ej. Nissan Versa 2018',
-                          validator: _validateRequired,
+                          hint: 'Ej. Nissan Versa 2018',
+                          validator: _required,
                         ),
-
-                        _buildTextField(
+                        _textField(
                           label: 'Precio (MXN)',
                           controller: _priceController,
-                          keyboardType:
-                              const TextInputType.numberWithOptions(
+                          keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
-                          hintText: 'Ej. 145000',
-                          validator: _validatePrice,
+                          hint: 'Ej. 145000',
+                          validator: _validPrice,
                         ),
-
-                        _buildTextField(
+                        _textField(
                           label: 'Descripción',
                           controller: _descriptionController,
                           keyboardType: TextInputType.multiline,
                           textInputAction: TextInputAction.newline,
                           maxLines: 4,
-                          hintText: 'Describe el automóvil...',
-                          validator: _validateRequired,
+                          validator: _required,
                         ),
-
-                        _buildTextField(
+                        _textField(
                           label: 'Kilometraje',
                           controller: _kmController,
                           keyboardType: TextInputType.number,
-                          hintText: 'Ej. 85000',
-                          validator: _validateKm,
+                          validator: _validKm,
                         ),
-
-                        _buildTextField(
+                        _textField(
                           label: 'Teléfono',
                           controller: _phoneController,
                           keyboardType: TextInputType.phone,
-                          validator: _validatePhone,
+                          validator: _validPhone,
                         ),
-
-                        _buildTextField(
+                        _textField(
                           label: 'WhatsApp',
                           controller: _whatsappController,
                           keyboardType: TextInputType.phone,
-                          validator: _validatePhone,
+                          validator: _validPhone,
                         ),
-
-                        const SizedBox(height: 14),
-
+                        const SizedBox(height: 8),
                         const Text(
                           'Fotografías del automóvil',
                           style: TextStyle(
                             fontSize: 19,
                             fontWeight: FontWeight.bold,
-                            color: darkColor,
                           ),
                         ),
-
-                        const SizedBox(height: 8),
-
+                        const SizedBox(height: 10),
+                        ...List.generate(3, _photoField),
                         const Text(
-                          'La primera imagen es obligatoria. '
-                          'Las otras dos son opcionales.',
-                          style: TextStyle(color: Colors.black54),
+                          'Al guardar, las fotos se subirán automáticamente a Cloudinary '
+                          'y los datos del vehículo se guardarán en Firebase.',
+                          style: TextStyle(color: Colors.black54, fontSize: 13),
                         ),
-
                         const SizedBox(height: 18),
-
-                        _buildImageField(
-                          label: 'Imagen 01 URL',
-                          controller: _imageUrl01Controller,
-                          required: true,
-                        ),
-
-                        _buildImageField(
-                          label: 'Imagen 02 URL',
-                          controller: _imageUrl02Controller,
-                        ),
-
-                        _buildImageField(
-                          label: 'Imagen 03 URL',
-                          controller: _imageUrl03Controller,
-                        ),
-
-                        const SizedBox(height: 15),
-
                         SizedBox(
                           width: double.infinity,
                           height: 52,
                           child: ElevatedButton.icon(
-                            onPressed: _saveForm,
+                            onPressed: _pickingPhoto || _saving
+                                ? null
+                                : _saveForm,
                             icon: const Icon(Icons.save_outlined),
                             label: Text(
-                              _isEditing
-                                  ? 'Guardar cambios'
-                                  : 'Publicar automóvil',
+                              _saving
+                                  ? 'Guardando...'
+                                  : (_isEditing
+                                        ? 'Guardar cambios'
+                                        : 'Publicar automóvil'),
                             ),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: primaryColor,
                               foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
                             ),
                           ),
                         ),
-
-                        const SizedBox(height: 28),
+                        const SizedBox(height: 24),
                       ],
                     ),
                   ),

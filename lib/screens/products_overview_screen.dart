@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -6,10 +5,7 @@ import '../providers/products.dart';
 import '../widgets/product_item.dart';
 import '../widgets/app_drawer.dart';
 
-enum FilterOptions {
-  favorites,
-  all,
-}
+enum FilterOptions { favorites, all }
 
 class ProductsOverviewScreen extends StatefulWidget {
   const ProductsOverviewScreen({super.key});
@@ -17,18 +13,15 @@ class ProductsOverviewScreen extends StatefulWidget {
   static const String routeName = '/products-overview';
 
   @override
-  State<ProductsOverviewScreen> createState() =>
-      _ProductsOverviewScreenState();
+  State<ProductsOverviewScreen> createState() => _ProductsOverviewScreenState();
 }
 
-class _ProductsOverviewScreenState
-    extends State<ProductsOverviewScreen> {
+class _ProductsOverviewScreenState extends State<ProductsOverviewScreen> {
   bool _showOnlyFavorites = false;
 
   void changeFilter(FilterOptions selectedValue) {
     setState(() {
-      _showOnlyFavorites =
-          selectedValue == FilterOptions.favorites;
+      _showOnlyFavorites = selectedValue == FilterOptions.favorites;
     });
   }
 
@@ -76,9 +69,7 @@ class _ProductsOverviewScreenState
                       _showOnlyFavorites
                           ? Icons.directions_car_outlined
                           : Icons.check_circle,
-                      color: _showOnlyFavorites
-                          ? Colors.grey
-                          : Colors.red,
+                      color: _showOnlyFavorites ? Colors.grey : Colors.red,
                     ),
                     const SizedBox(width: 10),
                     const Text('Mostrar todos'),
@@ -91,12 +82,8 @@ class _ProductsOverviewScreenState
                 child: Row(
                   children: [
                     Icon(
-                      _showOnlyFavorites
-                          ? Icons.check_circle
-                          : Icons.favorite,
-                      color: _showOnlyFavorites
-                          ? Colors.red
-                          : Colors.grey,
+                      _showOnlyFavorites ? Icons.check_circle : Icons.favorite,
+                      color: _showOnlyFavorites ? Colors.red : Colors.grey,
                     ),
                     const SizedBox(width: 10),
                     const Text('Solo favoritos'),
@@ -141,9 +128,9 @@ class _ProductsOverviewScreenState
                     Text(
                       _showOnlyFavorites
                           ? 'Marca un automóvil con el corazón '
-                            'para que aparezca en esta sección.'
+                                'para que aparezca en esta sección.'
                           : 'Los automóviles publicados '
-                            'aparecerán aquí.',
+                                'aparecerán aquí.',
                       textAlign: TextAlign.center,
                       style: const TextStyle(fontSize: 15),
                     ),
@@ -171,18 +158,15 @@ class _ProductsOverviewScreenState
             )
           : LayoutBuilder(
               builder: (context, constraints) {
-                final int columns =
-                    constraints.maxWidth >= 800 ? 2 : 1;
+                final int columns = constraints.maxWidth >= 800 ? 2 : 1;
 
                 return GridView.builder(
                   padding: const EdgeInsets.all(12),
                   itemCount: products.length,
 
-                  gridDelegate:
-                      SliverGridDelegateWithFixedCrossAxisCount(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: columns,
-                    childAspectRatio:
-                        columns == 1 ? 16 / 9 : 16 / 10,
+                    childAspectRatio: columns == 1 ? 16 / 9 : 16 / 10,
                     crossAxisSpacing: 12,
                     mainAxisSpacing: 12,
                   ),
@@ -194,9 +178,7 @@ class _ProductsOverviewScreenState
                       product: product,
 
                       onFavoriteToggle: () {
-                        context
-                            .read<Products>()
-                            .toggleFavorite(product.id);
+                        context.read<Products>().toggleFavorite(product.id);
                       },
                     );
                   },

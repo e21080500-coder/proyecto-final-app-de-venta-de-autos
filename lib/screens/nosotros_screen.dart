@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -17,73 +16,44 @@ class NosotrosScreen extends StatelessWidget {
   static const Color background = Color(0xFFF4F6FA);
 
   void _showMessage(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _openLink(
-    BuildContext context,
-    Uri uri,
-  ) async {
+  Future<void> _openLink(BuildContext context, Uri uri) async {
     try {
-      final opened = await launchUrl(
-        uri,
-        mode: LaunchMode.externalApplication,
-      );
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
 
       if (!opened && context.mounted) {
-        _showMessage(
-          context,
-          'No se pudo abrir la aplicación.',
-        );
+        _showMessage(context, 'No se pudo abrir la aplicación.');
       }
     } catch (_) {
       if (context.mounted) {
-        _showMessage(
-          context,
-          'No fue posible abrir el enlace.',
-        );
+        _showMessage(context, 'No fue posible abrir el enlace.');
       }
     }
   }
 
   Future<void> _openEmail(BuildContext context) async {
     if (contactEmail.isEmpty) {
-      _showMessage(
-        context,
-        'El correo de contacto aún no está configurado.',
-      );
+      _showMessage(context, 'El correo de contacto aún no está configurado.');
       return;
     }
 
-    await _openLink(
-      context,
-      Uri(
-        scheme: 'mailto',
-        path: contactEmail,
-      ),
-    );
+    await _openLink(context, Uri(scheme: 'mailto', path: contactEmail));
   }
 
   Future<void> _openWhatsapp(BuildContext context) async {
     if (contactWhatsapp.isEmpty) {
-      _showMessage(
-        context,
-        'El WhatsApp aún no está configurado.',
-      );
+      _showMessage(context, 'El WhatsApp aún no está configurado.');
       return;
     }
 
-    final uri = Uri.https(
-      'wa.me',
-      '/$contactWhatsapp',
-      {
-        'text':
-            'Hola, me gustaría recibir información '
-            'sobre los vehículos de CarsLot.',
-      },
-    );
+    final uri = Uri.https('wa.me', '/$contactWhatsapp', {
+      'text':
+          'Hola, me gustaría recibir información '
+          'sobre los vehículos de CarsLot.',
+    });
 
     await _openLink(context, uri);
   }
@@ -95,19 +65,13 @@ class NosotrosScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: const Color(0xFFE5EAF1),
-        ),
+        border: Border.all(color: const Color(0xFFE5EAF1)),
       ),
       child: child,
     );
   }
 
-  Widget _buildFeature(
-    IconData icon,
-    String title,
-    String description,
-  ) {
+  Widget _buildFeature(IconData icon, String title, String description) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
@@ -137,10 +101,7 @@ class NosotrosScreen extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   description,
-                  style: const TextStyle(
-                    color: Color(0xFF64748B),
-                    height: 1.5,
-                  ),
+                  style: const TextStyle(color: Color(0xFF64748B), height: 1.5),
                 ),
               ],
             ),
@@ -157,10 +118,7 @@ class NosotrosScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text(
           'Sobre CarsLot',
-          style: TextStyle(
-            color: navy,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(color: navy, fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
         backgroundColor: background,
@@ -185,27 +143,20 @@ class NosotrosScreen extends StatelessWidget {
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
-                          Image.asset(
-                            'images/back.jpg',
-                            fit: BoxFit.cover,
-                          ),
+                          Image.asset('images/back.jpg', fit: BoxFit.cover),
                           Container(
                             decoration: const BoxDecoration(
                               gradient: LinearGradient(
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
-                                colors: [
-                                  Color(0xAA101827),
-                                  Color(0xDD101827),
-                                ],
+                                colors: [Color(0xAA101827), Color(0xDD101827)],
                               ),
                             ),
                           ),
                           Padding(
                             padding: const EdgeInsets.all(22),
                             child: Column(
-                              mainAxisAlignment:
-                                  MainAxisAlignment.center,
+                              mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Image.asset(
                                   'images/logo.png',
@@ -244,8 +195,7 @@ class NosotrosScreen extends StatelessWidget {
 
                   _buildCard(
                     child: Column(
-                      crossAxisAlignment:
-                          CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
                           '¿Qué es CarsLot?',
@@ -277,8 +227,7 @@ class NosotrosScreen extends StatelessWidget {
 
                   _buildCard(
                     child: Column(
-                      crossAxisAlignment:
-                          CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
                           '¿Qué puedes hacer?',
@@ -293,25 +242,25 @@ class NosotrosScreen extends StatelessWidget {
                           Icons.directions_car_rounded,
                           'Explorar vehículos',
                           'Consulta los automóviles disponibles '
-                          'en el catálogo.',
+                              'en el catálogo.',
                         ),
                         _buildFeature(
                           Icons.photo_library_outlined,
                           'Ver fotografías y detalles',
                           'Revisa imágenes, precios, kilometraje '
-                          'y descripciones.',
+                              'y descripciones.',
                         ),
                         _buildFeature(
                           Icons.favorite_border_rounded,
                           'Guardar favoritos',
                           'Marca los vehículos que más '
-                          'te interesan.',
+                              'te interesan.',
                         ),
                         _buildFeature(
                           Icons.chat_bubble_outline_rounded,
                           'Contactar al vendedor',
                           'Accede a las opciones de contacto '
-                          'disponibles en cada anuncio.',
+                              'disponibles en cada anuncio.',
                         ),
                       ],
                     ),
@@ -321,8 +270,7 @@ class NosotrosScreen extends StatelessWidget {
 
                   _buildCard(
                     child: Column(
-                      crossAxisAlignment:
-                          CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
                           'Contacto',
@@ -335,36 +283,26 @@ class NosotrosScreen extends StatelessWidget {
                         const SizedBox(height: 10),
                         const Text(
                           '¿Quieres comunicarte con nosotros?',
-                          style: TextStyle(
-                            color: Color(0xFF64748B),
-                          ),
+                          style: TextStyle(color: Color(0xFF64748B)),
                         ),
                         const SizedBox(height: 18),
 
                         ListTile(
                           contentPadding: EdgeInsets.zero,
                           leading: const CircleAvatar(
-                            backgroundColor:
-                                Color(0xFFFFECEC),
-                            child: Icon(
-                              Icons.email_outlined,
-                              color: red,
-                            ),
+                            backgroundColor: Color(0xFFFFECEC),
+                            child: Icon(Icons.email_outlined, color: red),
                           ),
                           title: const Text(
                             'Correo electrónico',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: TextStyle(fontWeight: FontWeight.w600),
                           ),
                           subtitle: Text(
                             contactEmail.isEmpty
                                 ? 'Pendiente de configurar'
                                 : contactEmail,
                           ),
-                          trailing: const Icon(
-                            Icons.arrow_outward_rounded,
-                          ),
+                          trailing: const Icon(Icons.arrow_outward_rounded),
                           onTap: () => _openEmail(context),
                         ),
 
@@ -373,27 +311,17 @@ class NosotrosScreen extends StatelessWidget {
                         SizedBox(
                           width: double.infinity,
                           child: FilledButton.icon(
-                            onPressed: () =>
-                                _openWhatsapp(context),
+                            onPressed: () => _openWhatsapp(context),
                             style: FilledButton.styleFrom(
-                              backgroundColor:
-                                  const Color(0xFF16A34A),
+                              backgroundColor: const Color(0xFF16A34A),
                               foregroundColor: Colors.white,
-                              padding:
-                                  const EdgeInsets.symmetric(
-                                vertical: 17,
-                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 17),
                               shape: RoundedRectangleBorder(
-                                borderRadius:
-                                    BorderRadius.circular(14),
+                                borderRadius: BorderRadius.circular(14),
                               ),
                             ),
-                            icon: const Icon(
-                              Icons.chat_bubble_outline,
-                            ),
-                            label: const Text(
-                              'Contactar por WhatsApp',
-                            ),
+                            icon: const Icon(Icons.chat_bubble_outline),
+                            label: const Text('Contactar por WhatsApp'),
                           ),
                         ),
                       ],

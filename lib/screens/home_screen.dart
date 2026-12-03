@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import 'products_overview_screen.dart';
@@ -21,20 +20,13 @@ class HomeScreen extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.directions_car,
-              size: 95,
-              color: Colors.red,
-            ),
+            const Icon(Icons.directions_car, size: 95, color: Colors.red),
 
             const SizedBox(height: 20),
 
             const Text(
               'Welcome',
-              style: TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
             ),
 
             const SizedBox(height: 12),
@@ -49,9 +41,8 @@ class HomeScreen extends StatelessWidget {
 
             ElevatedButton.icon(
               onPressed: () {
-                Navigator.of(context).pushNamed(
-                  ProductsOverviewScreen.routeName,
-                );
+                Navigator.of(context)
+                    .pushNamed(ProductsOverviewScreen.routeName);
               },
               icon: const Icon(Icons.directions_car),
               label: const Text('Ver automóviles'),

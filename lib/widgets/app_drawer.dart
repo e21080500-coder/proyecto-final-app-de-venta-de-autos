@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../screens/nosotros_screen.dart';
@@ -55,10 +54,7 @@ class AppDrawer extends StatelessWidget {
                   const SizedBox(height: 5),
                   const Text(
                     'Encuentra tu próximo automóvil',
-                    style: TextStyle(
-                      color: Color(0xFFCBD5E1),
-                      fontSize: 13,
-                    ),
+                    style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 13),
                   ),
                 ],
               ),
@@ -67,66 +63,42 @@ class AppDrawer extends StatelessWidget {
             const SizedBox(height: 14),
 
             ListTile(
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 22,
-              ),
-              leading: const Icon(
-                Icons.directions_car_outlined,
-                color: red,
-              ),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 22),
+              leading: const Icon(Icons.directions_car_outlined, color: red),
               title: const Text(
                 'Explorar autos',
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
               trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => _navigate(
-                context,
-                ProductsOverviewScreen.routeName,
-              ),
+              onTap: () => _navigate(context, ProductsOverviewScreen.routeName),
             ),
 
             const Divider(indent: 22, endIndent: 22),
 
             ListTile(
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 22,
-              ),
-              leading: const Icon(
-                Icons.info_outline_rounded,
-                color: red,
-              ),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 22),
+              leading: const Icon(Icons.info_outline_rounded, color: red),
               title: const Text(
                 'Nosotros',
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
               trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => _navigate(
-                context,
-                NosotrosScreen.routeName,
-              ),
+              onTap: () => _navigate(context, NosotrosScreen.routeName),
             ),
 
             const Divider(indent: 22, endIndent: 22),
 
             // Nueva opción: Sección 6.
             ListTile(
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 22,
-              ),
-              leading: const Icon(
-                Icons.edit_note_rounded,
-                color: red,
-              ),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 22),
+              leading: const Icon(Icons.edit_note_rounded, color: red),
               title: const Text(
                 'Products Manager',
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
               subtitle: const Text('Administrar automóviles'),
               trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => _navigate(
-                context,
-                UserProductsScreen.routeName,
-              ),
+              onTap: () => _navigate(context, UserProductsScreen.routeName),
             ),
 
             const Spacer(),
@@ -135,10 +107,7 @@ class AppDrawer extends StatelessWidget {
               padding: EdgeInsets.all(22),
               child: Text(
                 'CarsLot • Flutter 2026',
-                style: TextStyle(
-                  color: Color(0xFF94A3B8),
-                  fontSize: 12,
-                ),
+                style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
               ),
             ),
           ],

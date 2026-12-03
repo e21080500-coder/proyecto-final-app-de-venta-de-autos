@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../models/product.dart';
@@ -18,16 +17,10 @@ class UserProductItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      margin: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 5,
-      ),
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       elevation: 1,
       child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 6,
-        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
 
         // Fotografía del automóvil.
         leading: ClipOval(
@@ -41,10 +34,7 @@ class UserProductItem extends StatelessWidget {
                 width: 48,
                 height: 48,
                 color: Colors.grey.shade200,
-                child: const Icon(
-                  Icons.directions_car,
-                  color: Colors.grey,
-                ),
+                child: const Icon(Icons.directions_car, color: Colors.grey),
               );
             },
           ),
@@ -55,9 +45,7 @@ class UserProductItem extends StatelessWidget {
           product.title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-          ),
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
 
         subtitle: Text(

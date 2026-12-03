@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import 'home_screen.dart';
@@ -15,17 +14,12 @@ class WelcomeScreen extends StatelessWidget {
           // ====================================
           // IMAGEN DE FONDO DEL CURSO
           // ====================================
-          Image.asset(
-            'images/back.jpg',
-            fit: BoxFit.cover,
-          ),
+          Image.asset('images/back.jpg', fit: BoxFit.cover),
 
           // ====================================
           // CAPA BLANCA SEMITRANSPARENTE
           // ====================================
-          const ColoredBox(
-            color: Colors.white38,
-          ),
+          const ColoredBox(color: Colors.white38),
 
           // ====================================
           // CONTENIDO DE BIENVENIDA
@@ -61,21 +55,17 @@ class WelcomeScreen extends StatelessWidget {
                             ElevatedButton(
                               onPressed: () {
                                 Navigator.of(context)
-                                    .pushNamed(
-                                  HomeScreen.routeName,
-                                );
+                                    .pushNamed(HomeScreen.routeName);
                               },
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.red,
                                 foregroundColor: Colors.white,
-                                padding:
-                                    const EdgeInsets.symmetric(
+                                padding: const EdgeInsets.symmetric(
                                   horizontal: 30,
                                   vertical: 14,
                                 ),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius:
-                                      BorderRadius.circular(6),
+                                  borderRadius: BorderRadius.circular(6),
                                 ),
                               ),
                               child: const Text(

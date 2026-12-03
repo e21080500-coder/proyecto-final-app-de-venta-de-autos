@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../models/product.dart';
@@ -26,12 +25,8 @@ class ProductItem extends StatelessWidget {
             tooltip: 'Agregar o quitar de favoritos',
             onPressed: onFavoriteToggle,
             icon: Icon(
-              product.isFavorite
-                  ? Icons.favorite
-                  : Icons.favorite_border,
-              color: product.isFavorite
-                  ? Colors.redAccent
-                  : Colors.white,
+              product.isFavorite ? Icons.favorite : Icons.favorite_border,
+              color: product.isFavorite ? Colors.redAccent : Colors.white,
             ),
           ),
 
@@ -40,10 +35,7 @@ class ProductItem extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 14,
-            ),
+            style: const TextStyle(color: Colors.white, fontSize: 14),
           ),
 
           trailing: Text(
@@ -58,10 +50,8 @@ class ProductItem extends StatelessWidget {
 
         child: InkWell(
           onTap: () {
-            Navigator.of(context).pushNamed(
-              ProductDetailScreen.routeName,
-              arguments: product,
-            );
+            Navigator.of(context)
+                .pushNamed(ProductDetailScreen.routeName, arguments: product);
           },
           child: Image.network(
             product.imageUrl01,
@@ -69,25 +59,15 @@ class ProductItem extends StatelessWidget {
             height: double.infinity,
             fit: BoxFit.cover,
 
-            loadingBuilder: (
-              context,
-              child,
-              loadingProgress,
-            ) {
+            loadingBuilder: (context, child, loadingProgress) {
               if (loadingProgress == null) {
                 return child;
               }
 
-              return const Center(
-                child: CircularProgressIndicator(),
-              );
+              return const Center(child: CircularProgressIndicator());
             },
 
-            errorBuilder: (
-              context,
-              error,
-              stackTrace,
-            ) {
+            errorBuilder: (context, error, stackTrace) {
               return Container(
                 color: Colors.grey.shade200,
                 child: const Center(

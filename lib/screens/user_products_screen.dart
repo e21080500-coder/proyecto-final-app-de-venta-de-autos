@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -17,29 +16,19 @@ class UserProductsScreen extends StatelessWidget {
 
   void _showMessage(BuildContext context, String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-      ),
+      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
     );
   }
 
-  // Abre el formulario para agregar un automóvil.
   void _addProduct(BuildContext context) {
-    Navigator.of(context).pushNamed(
-      EditProductsScreen.routeName,
-    );
+    Navigator.of(context).pushNamed(EditProductsScreen.routeName);
   }
 
-  // Abre el formulario para editar un automóvil.
   void _editProduct(BuildContext context, String id) {
-    Navigator.of(context).pushNamed(
-      EditProductsScreen.routeName,
-      arguments: id,
-    );
+    Navigator.of(context)
+        .pushNamed(EditProductsScreen.routeName, arguments: id);
   }
 
-  // Solicita confirmación antes de eliminar.
   Future<void> _confirmDelete(
     BuildContext context,
     String id,
@@ -50,9 +39,7 @@ class UserProductsScreen extends StatelessWidget {
       builder: (dialogContext) {
         return AlertDialog(
           title: const Text('Eliminar automóvil'),
-          content: Text(
-            '¿Estás seguro de que deseas eliminar "$title"?',
-          ),
+          content: Text('¿Estás seguro de que deseas eliminar "$title"?'),
           actions: [
             TextButton(
               onPressed: () {
@@ -64,9 +51,7 @@ class UserProductsScreen extends StatelessWidget {
               onPressed: () {
                 Navigator.of(dialogContext).pop(true);
               },
-              style: TextButton.styleFrom(
-                foregroundColor: Colors.red,
-              ),
+              style: TextButton.styleFrom(foregroundColor: Colors.red),
               child: const Text('Eliminar'),
             ),
           ],
@@ -78,106 +63,189 @@ class UserProductsScreen extends StatelessWidget {
       return;
     }
 
-    context.read<Products>().deleteProduct(id);
+    try {
+      await context.read<Products>().deleteProduct(id);
 
-    _showMessage(
-      context,
-      'El automóvil "$title" fue eliminado.',
+      if (!context.mounted) return;
+
+      _showMessage(
+        context,
+        'El automóvil "$title" fue eliminado correctamente.',
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+
+      _showMessage(context, 'No se pudo eliminar el automóvil: $error');
+    }
+  }
+
+  Widget _buildLoading() {
+    return const Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircularProgressIndicator(color: accentColor),
+          SizedBox(height: 20),
+          Text(
+            'Cargando automóviles desde Firebase...',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 16, color: primaryColor),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildError(BuildContext context, String message) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.cloud_off_rounded, size: 72, color: accentColor),
+            const SizedBox(height: 16),
+            const Text(
+              'No se pudieron cargar los automóviles',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: primaryColor,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.black54),
+            ),
+            const SizedBox(height: 22),
+            ElevatedButton.icon(
+              onPressed: () {
+                context.read<Products>().loadProducts();
+              },
+              icon: const Icon(Icons.refresh),
+              label: const Text('Reintentar'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: accentColor,
+                foregroundColor: Colors.white,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmpty() {
+    return const Center(
+      child: Padding(
+        padding: EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.directions_car_outlined, size: 85, color: Colors.grey),
+            SizedBox(height: 18),
+            Text(
+              'No hay automóviles registrados',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: primaryColor,
+              ),
+            ),
+            SizedBox(height: 10),
+            Text(
+              'Los automóviles que registres '
+              'aparecerán en esta sección.',
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final products = context.watch<Products>().items;
+    final productsData = context.watch<Products>();
+    final products = productsData.items;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FB),
-
       drawer: const AppDrawer(),
-
       appBar: AppBar(
         title: const Text('Products Manager'),
         centerTitle: true,
         backgroundColor: accentColor,
         foregroundColor: Colors.white,
-
         actions: [
           IconButton(
             tooltip: 'Agregar automóvil',
             icon: const Icon(Icons.add),
-            onPressed: () {
-              _addProduct(context);
-            },
+            onPressed: productsData.isLoading
+                ? null
+                : () => _addProduct(context),
           ),
         ],
       ),
 
-      body: products.isEmpty
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.directions_car_outlined,
-                      size: 85,
-                      color: Colors.grey.shade400,
+      body: productsData.isLoading
+          ? _buildLoading()
+          : productsData.lastError != null && products.isEmpty
+          ? _buildError(context, productsData.lastError!)
+          : Column(
+              children: [
+                // Si existen datos anteriores pero hubo
+                // un error al actualizar, mostramos aviso.
+                if (productsData.lastError != null)
+                  MaterialBanner(
+                    content: const Text(
+                      'No se pudo actualizar el catálogo '
+                      'desde Firebase.',
                     ),
-
-                    const SizedBox(height: 18),
-
-                    const Text(
-                      'No hay automóviles registrados',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: primaryColor,
+                    leading: const Icon(
+                      Icons.warning_amber_rounded,
+                      color: accentColor,
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () {
+                          context.read<Products>().loadProducts();
+                        },
+                        child: const Text('Reintentar'),
                       ),
-                    ),
+                    ],
+                  ),
 
-                    const SizedBox(height: 10),
+                Expanded(
+                  child: products.isEmpty
+                      ? _buildEmpty()
+                      : ListView.builder(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          itemCount: products.length,
+                          itemBuilder: (context, index) {
+                            final product = products[index];
 
-                    const Text(
-                      'Los automóviles que registres '
-                      'aparecerán en esta sección.',
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
+                            return UserProductItem(
+                              product: product,
+                              onEdit: () {
+                                _editProduct(context, product.id);
+                              },
+                              onDelete: () {
+                                _confirmDelete(
+                                  context,
+                                  product.id,
+                                  product.title,
+                                );
+                              },
+                            );
+                          },
+                        ),
                 ),
-              ),
-            )
-          : ListView.builder(
-              padding: const EdgeInsets.symmetric(
-                vertical: 12,
-              ),
-
-              itemCount: products.length,
-
-              itemBuilder: (context, index) {
-                final product = products[index];
-
-                return UserProductItem(
-                  product: product,
-
-                  // Enviamos el ID del automóvil.
-                  onEdit: () {
-                    _editProduct(
-                      context,
-                      product.id,
-                    );
-                  },
-
-                  onDelete: () {
-                    _confirmDelete(
-                      context,
-                      product.id,
-                      product.title,
-                    );
-                  },
-                );
-              },
+              ],
             ),
     );
   }
