@@ -171,7 +171,7 @@ class UserProductsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final productsData = context.watch<Products>();
-    final products = productsData.items;
+    final products = productsData.myProducts;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FB),

@@ -12,6 +12,10 @@ class Product {
   final String phone;
   final String whatsapp;
 
+  // UID del usuario que publicó el automóvil.
+  final String sellerId;
+
+  // Estado del favorito para el usuario actual.
   bool isFavorite;
 
   Product({
@@ -25,6 +29,7 @@ class Product {
     required this.imageUrl03,
     required this.phone,
     required this.whatsapp,
+    this.sellerId = '',
     this.isFavorite = false,
   });
 }

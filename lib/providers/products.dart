@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/foundation.dart';
@@ -5,73 +6,68 @@ import 'package:flutter/foundation.dart';
 import '../models/product.dart';
 
 class Products extends ChangeNotifier {
-  // Dirección de Firebase Realtime Database.
-  // Si tu consola muestra otra URL, utiliza la dirección exacta.
   static const String databaseUrl =
       'https://carslot-3eb64-default-rtdb.firebaseio.com/';
 
-  static const String redCarImage =
-      'https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=1200';
-
-  static const String blackCarImage =
-      'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=1200';
-
-  // Automóviles iniciales de ejemplo.
-  final List<Product> _items = [
-    Product(
-      id: 'a1',
-      title: 'Sentra 2005',
-      description: 'Automóvil en buenas condiciones.',
-      km: 160000,
-      price: r'$98,000',
-      imageUrl01: redCarImage,
-      imageUrl02: redCarImage,
-      imageUrl03: redCarImage,
-      phone: '',
-      whatsapp: '',
-    ),
-    Product(
-      id: 'a2',
-      title: 'Altima 2011',
-      description: 'Automóvil usado en buenas condiciones.',
-      km: 270000,
-      price: r'$120,000',
-      imageUrl01: blackCarImage,
-      imageUrl02: blackCarImage,
-      imageUrl03: blackCarImage,
-      phone: '',
-      whatsapp: '',
-    ),
-  ];
+  final List<Product> _items = [];
 
   bool isLoading = false;
   String? lastError;
 
-  // Referencia a la colección de automóviles en Firebase.
-  DatabaseReference get _productsRef => FirebaseDatabase.instanceFor(
-    app: Firebase.app(),
-    databaseURL: databaseUrl,
-  ).ref('products');
+  String get _currentUid {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
 
-  // Obtener todos los automóviles.
-  List<Product> get items => List.unmodifiable(_items);
+    if (uid == null) {
+      throw StateError('Debes iniciar sesión.');
+    }
 
-  // Obtener únicamente los favoritos.
-  List<Product> get favoriteItems =>
-      List.unmodifiable(_items.where((product) => product.isFavorite));
+    return uid;
+  }
 
-  // Buscar un automóvil por su ID.
+  FirebaseDatabase get _database {
+    return FirebaseDatabase.instanceFor(
+      app: Firebase.app(),
+      databaseURL: databaseUrl,
+    );
+  }
+
+  DatabaseReference get _productsRef {
+    return _database.ref('products');
+  }
+
+  DatabaseReference get _favoritesRef {
+    return _database.ref('userFavorites/$_currentUid');
+  }
+
+  // Catálogo completo, visible para los compradores.
+  List<Product> get items {
+    return List.unmodifiable(_items);
+  }
+
+  // Publicaciones pertenecientes al usuario actual.
+  List<Product> get myProducts {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+
+    if (uid == null) return [];
+
+    return List.unmodifiable(
+      _items.where((product) => product.sellerId == uid),
+    );
+  }
+
+  // Favoritos personales del usuario actual.
+  List<Product> get favoriteItems {
+    return List.unmodifiable(_items.where((product) => product.isFavorite));
+  }
+
   Product? findById(String id) {
     for (final product in _items) {
-      if (product.id == id) {
-        return product;
-      }
+      if (product.id == id) return product;
     }
 
     return null;
   }
 
-  // Convertir un Product a datos que Firebase puede guardar.
   Map<String, Object?> _encode(Product product) {
     return {
       'title': product.title,
@@ -83,19 +79,22 @@ class Products extends ChangeNotifier {
       'imageUrl03': product.imageUrl03,
       'phone': product.phone,
       'whatsapp': product.whatsapp,
-      'isFavorite': product.isFavorite,
+      'sellerId': product.sellerId,
     };
   }
 
-  // Convertir los datos de Firebase en un Product.
-  Product _decode(String id, Map<Object?, Object?> data) {
+  Product _decode(
+    String id,
+    Map<Object?, Object?> data,
+    Set<String> favoriteIds,
+  ) {
     String readString(String key) {
       return (data[key] ?? '').toString();
     }
 
     final rawKm = data['km'];
 
-    final int km = rawKm is num
+    final km = rawKm is num
         ? rawKm.toInt()
         : int.tryParse(rawKm?.toString() ?? '') ?? 0;
 
@@ -110,54 +109,52 @@ class Products extends ChangeNotifier {
       imageUrl03: readString('imageUrl03'),
       phone: readString('phone'),
       whatsapp: readString('whatsapp'),
-      isFavorite: data['isFavorite'] == true,
+      sellerId: readString('sellerId'),
+      isFavorite: favoriteIds.contains(id),
     );
   }
 
-  // Cargar los automóviles desde Firebase.
   Future<void> loadProducts() async {
     isLoading = true;
     lastError = null;
     notifyListeners();
 
     try {
-      var snapshot = await _productsRef.get();
+      // Consultar todos los automóviles.
+      final productsSnapshot = await _productsRef.get();
 
-      // Si Firebase está completamente vacío,
-      // registrar los dos automóviles de ejemplo.
-      if (!snapshot.exists) {
-        await _productsRef.set({
-          '_initialized': true,
-          for (final product in _items) product.id: _encode(product),
-        });
+      // Consultar los favoritos de la cuenta actual.
+      final favoritesSnapshot = await _favoritesRef.get();
 
-        snapshot = await _productsRef.get();
+      final favoriteIds = <String>{};
+      final favoritesData = favoritesSnapshot.value;
+
+      if (favoritesData is Map) {
+        for (final entry in favoritesData.entries) {
+          if (entry.value == true) {
+            favoriteIds.add(entry.key.toString());
+          }
+        }
       }
 
-      final loadedProducts = <Product>[];
-      final rawData = snapshot.value;
+      final loaded = <Product>[];
+      final rawData = productsSnapshot.value;
 
       if (rawData is Map) {
         for (final entry in rawData.entries) {
-          // Ignorar el marcador de inicialización.
-          if (entry.value is! Map) {
-            continue;
-          }
+          if (entry.value is! Map) continue;
 
-          final productData = Map<Object?, Object?>.from(entry.value as Map);
+          final data = Map<Object?, Object?>.from(entry.value as Map);
 
-          loadedProducts.add(_decode(entry.key.toString(), productData));
+          loaded.add(_decode(entry.key.toString(), data, favoriteIds));
         }
       }
 
       _items
         ..clear()
-        ..addAll(loadedProducts);
-
-      notifyListeners();
+        ..addAll(loaded);
     } catch (error) {
-      lastError = 'Error al consultar Firebase: $error';
-
+      lastError = 'No se pudieron cargar los automóviles: $error';
       debugPrint(lastError);
     } finally {
       isLoading = false;
@@ -165,60 +162,104 @@ class Products extends ChangeNotifier {
     }
   }
 
-  // Registrar un automóvil nuevo en Firebase.
   Future<void> addProduct(Product product) async {
+    final uid = _currentUid;
+
     if (findById(product.id) != null) {
-      throw ArgumentError('Ya existe un automóvil con ese ID.');
+      throw StateError('Ya existe un automóvil con ese ID.');
     }
 
-    await _productsRef.child(product.id).set(_encode(product));
+    // El propietario siempre se obtiene de Firebase Auth.
+    final newProduct = Product(
+      id: product.id,
+      title: product.title,
+      description: product.description,
+      km: product.km,
+      price: product.price,
+      imageUrl01: product.imageUrl01,
+      imageUrl02: product.imageUrl02,
+      imageUrl03: product.imageUrl03,
+      phone: product.phone,
+      whatsapp: product.whatsapp,
+      sellerId: uid,
+    );
 
-    _items.add(product);
+    await _productsRef.child(newProduct.id).set(_encode(newProduct));
 
+    _items.add(newProduct);
     notifyListeners();
   }
 
-  // Actualizar un automóvil existente.
   Future<void> updateProduct(String id, Product updatedProduct) async {
+    final uid = _currentUid;
+
     final index = _items.indexWhere((product) => product.id == id);
 
     if (index == -1) {
       throw StateError('No se encontró el automóvil.');
     }
 
-    // Mantener el estado de favoritos.
-    updatedProduct.isFavorite = _items[index].isFavorite;
+    final original = _items[index];
 
-    await _productsRef.child(id).set(_encode(updatedProduct));
+    if (original.sellerId != uid) {
+      throw StateError('No tienes permiso para editar este automóvil.');
+    }
 
-    _items[index] = updatedProduct;
+    final productToSave = Product(
+      id: id,
+      title: updatedProduct.title,
+      description: updatedProduct.description,
+      km: updatedProduct.km,
+      price: updatedProduct.price,
+      imageUrl01: updatedProduct.imageUrl01,
+      imageUrl02: updatedProduct.imageUrl02,
+      imageUrl03: updatedProduct.imageUrl03,
+      phone: updatedProduct.phone,
+      whatsapp: updatedProduct.whatsapp,
+      sellerId: original.sellerId,
+      isFavorite: original.isFavorite,
+    );
 
+    await _productsRef.child(id).set(_encode(productToSave));
+
+    _items[index] = productToSave;
     notifyListeners();
   }
 
-  // Eliminar un automóvil de Firebase.
   Future<void> deleteProduct(String id) async {
-    await _productsRef.child(id).remove();
-
-    _items.removeWhere((product) => product.id == id);
-
-    notifyListeners();
-  }
-
-  // Actualizar el estado de favorito en Firebase.
-  Future<void> toggleFavorite(String id) async {
+    final uid = _currentUid;
     final product = findById(id);
 
     if (product == null) {
-      return;
+      throw StateError('No se encontró el automóvil.');
     }
 
-    final nextValue = !product.isFavorite;
+    if (product.sellerId != uid) {
+      throw StateError('No tienes permiso para eliminar este automóvil.');
+    }
 
-    await _productsRef.child(id).update({'isFavorite': nextValue});
+    await _productsRef.child(id).remove();
+
+    _items.removeWhere((item) => item.id == id);
+    notifyListeners();
+  }
+
+  Future<void> toggleFavorite(String id) async {
+    _currentUid;
+
+    final product = findById(id);
+    if (product == null) return;
+
+    final nextValue = !product.isFavorite;
+    final reference = _favoritesRef.child(id);
+
+    if (nextValue) {
+      await reference.set(true);
+    } else {
+      await reference.remove();
+    }
 
     product.isFavorite = nextValue;
-
     notifyListeners();
   }
 }
