@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../screens/nosotros_screen.dart';
@@ -13,13 +14,22 @@ class AppDrawer extends StatelessWidget {
   void _navigate(BuildContext context, String route) {
     final navigator = Navigator.of(context);
     final currentRoute = ModalRoute.of(context)?.settings.name;
-
-    // Cerrar el menú lateral.
     navigator.pop();
+    if (currentRoute != route) navigator.pushNamed(route);
+  }
 
-    // Evitar abrir nuevamente la misma pantalla.
-    if (currentRoute != route) {
-      navigator.pushNamed(route);
+  Future<void> _logout(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.of(context).pop();
+    try {
+      await FirebaseAuth.instance.signOut();
+      // El StreamBuilder de main.dart mostrará el login automáticamente.
+    } catch (error) {
+      if (messenger.mounted) {
+        messenger.showSnackBar(
+          SnackBar(content: Text('No se pudo cerrar sesión: $error')),
+        );
+      }
     }
   }
 
@@ -51,17 +61,18 @@ class AppDrawer extends StatelessWidget {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const SizedBox(height: 5),
-                  const Text(
-                    'Encuentra tu próximo automóvil',
-                    style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 13),
+                  const SizedBox(height: 6),
+                  Text(
+                    FirebaseAuth.instance.currentUser?.email ?? 'Usuario',
+                    style: const TextStyle(
+                      color: Color(0xFFCBD5E1),
+                      fontSize: 13,
+                    ),
                   ),
                 ],
               ),
             ),
-
             const SizedBox(height: 14),
-
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 22),
               leading: const Icon(Icons.directions_car_outlined, color: red),
@@ -72,9 +83,7 @@ class AppDrawer extends StatelessWidget {
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _navigate(context, ProductsOverviewScreen.routeName),
             ),
-
             const Divider(indent: 22, endIndent: 22),
-
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 22),
               leading: const Icon(Icons.info_outline_rounded, color: red),
@@ -85,10 +94,7 @@ class AppDrawer extends StatelessWidget {
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _navigate(context, NosotrosScreen.routeName),
             ),
-
             const Divider(indent: 22, endIndent: 22),
-
-            // Nueva opción: Sección 6.
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 22),
               leading: const Icon(Icons.edit_note_rounded, color: red),
@@ -100,9 +106,17 @@ class AppDrawer extends StatelessWidget {
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _navigate(context, UserProductsScreen.routeName),
             ),
-
+            const Divider(indent: 22, endIndent: 22),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 22),
+              leading: const Icon(Icons.logout, color: red),
+              title: const Text(
+                'Cerrar sesión',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              onTap: () => _logout(context),
+            ),
             const Spacer(),
-
             const Padding(
               padding: EdgeInsets.all(22),
               child: Text(
